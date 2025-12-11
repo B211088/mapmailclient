@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GMX Email Reader</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      height: calc(100vh - 40px);
+    }
+
+    .sidebar {
+      background: #f8f9fa;
+      border-right: 1px solid #e0e0e0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      padding: 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .input-section {
+      padding: 20px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 13px;
+      resize: vertical;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    button:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .accounts-list {
+      flex: 1;
+      overflow-y: auto ;
+      padding: 10px;
+      min-height: 0;
+      max-height: calc(100vh - 390px)
+    }
+
+    .account-item {
+    display: flex;
+    justify-content: space-between;
+    align-self: center;
+      padding: 16px;
+      margin-bottom: 8px;
+      background: white;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .account-item:hover {
+      border-color: #667eea;
+      background: #f0f4ff;
+    }
+
+    .account-item.active {
+      border-color: #667eea;
+      background: #667eea;
+      color: white;
+    }
+
+    .account-email {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .account-item-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .delete-btn {
+        width: fit-content;
+      background: #ff6b6b;
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      opacity: 0;
+      margin-left: 8px;
+    }
+
+    .delete-btn:hover {
+      background: #ff5252;
+      transform: scale(1.05);
+    }
+
+    .account-item:hover .delete-btn {
+      opacity: 1;
+    }
+
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      background: #fafafa;
+    }
+
+    .content-header {
+      padding: 24px;
+      background: white;
+      border-bottom: 2px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .content-header h2 {
+      font-size: 20px;
+      color: #333;
+      margin: 0;
+    }
+
+    .refresh-btn {
+      background: #667eea;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: fit-content;
+      width: fit-content;
+    }
+
+    .refresh-btn:hover:not(:disabled) {
+      background: #5568d3;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .refresh-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .refresh-btn span {
+      display: inline-block;
+      transition: transform 0.3s;
+    }
+
+    .refresh-btn.loading span {
+      animation: spin 0.8s linear infinite;
+    }
+
+    .emails-grid {
+      flex: 1;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    .emails-list {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      overflow-y: auto;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      min-height: 0;
+      max-height: calc(100vh - 150px)
+    }
+
+    .email-item {
+      padding: 16px;
+      border-bottom: 1px solid #f0f0f0;
+      cursor: pointer;
+      transition: all 0.2s;
+      
+    }
+
+    .email-item:hover {
+      background: #f8f9fa;
+    }
+
+    .email-item.active {
+      background: #e3f2fd;
+      border-left: 4px solid #667eea;
+    }
+
+    .email-subject {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 6px;
+      color: #333;
+    }
+
+    .email-from {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .email-date {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .email-viewer {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      overflow-y: auto;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      max-height: calc(100vh - 150px);
+    }
+
+    .email-detail-header {
+      border-bottom: 2px solid #f0f0f0;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+
+    .email-detail-subject {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: #333;
+    }
+
+    .email-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .email-body {
+      line-height: 1.8;
+      color: #333;
+      white-space: pre-wrap;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #999;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #999;
+      gap: 12px;
+    }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .error {
+      background: #fee;
+      color: #c33;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="header">
+        <h1>Đọc mail GMX</h1>
+        <p>@nguyen</p>
+      </div>
+
+      <div class="input-section">
+        <textarea 
+          id="accountsInput" 
+          placeholder="Paste accounts here:
+email1@gmx.com|password1
+email2@gmx.com|password2
+..."
+        ></textarea>
+        <button onclick="loadAccounts()">Load Accounts</button>
+        <div id="accountError"></div>
+      </div>
+
+      <div class="accounts-list" id="accountsList">
+        <div class="empty-state">
+          <p>No accounts loaded</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="content-header">
+        <h2 id="contentTitle">Select an account to view emails</h2>
+        <button class="refresh-btn" id="refreshBtn" onclick="refreshEmails()" disabled>
+          <span>↻</span> Refresh
+        </button>
+      </div>
+
+      <div class="emails-grid">
+        <div class="emails-list" id="emailsList">
+          <div class="empty-state">
+            <p>No emails to display</p>
+          </div>
+        </div>
+
+        <div class="email-viewer" id="emailViewer">
+          <div class="empty-state">
+            <p>Select an email to read</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    let accounts = [];
+    let currentEmails = [];
+    let selectedAccountIndex = null;
+
+    async function loadAccounts() {
+      const input = document.getElementById('accountsInput').value;
+      const lines = input.trim().split('\n').filter(l => l.includes('|'));
+      
+      if (lines.length === 0) {
+        showError('Please enter valid accounts');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/api/accounts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accounts: lines })
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+          accounts = lines.map(line => {
+            const [email, password] = line.split('|');
+            return { email: email.trim(), password: password.trim() };
+          });
+          renderAccounts();
+          document.getElementById('accountError').innerHTML = '';
+        }
+      } catch (error) {
+        showError('Error loading accounts: ' + error.message);
+      }
+    }
+
+    function renderAccounts() {
+      const list = document.getElementById('accountsList');
+      list.innerHTML = accounts.map((acc, i) => `
+        <div class="account-item ${selectedAccountIndex === i ? 'active' : ''} " onclick="selectAccount(${i}) "">
+          <div class="account-item-container" onclick="selectAccount(${i})">
+            <div class="account-email">${acc.email}</div>
+          </div>
+          <button class="delete-btn" onclick="deleteAccount(${i}, event)">Delete</button>
+        </div>
+      `).join('');
+    }
+
+    async function selectAccount(index) {
+      selectedAccountIndex = index;
+      renderAccounts();
+      
+      const account = accounts[index];
+      document.getElementById('contentTitle').textContent = `Loading emails from ${account.email}...`;
+      document.getElementById('emailsList').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+      document.getElementById('emailViewer').innerHTML = '<div class="empty-state"><p>Loading...</p></div>';
+      document.getElementById('refreshBtn').disabled = false;
+
+      try {
+        const response = await fetch(`${API_URL}/api/emails`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(account)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          currentEmails = data.emails;
+          document.getElementById('contentTitle').textContent = `${account.email} - ${currentEmails.length} emails`;
+          renderEmails();
+        } else {
+          throw new Error(data.error);
+        }
+      } catch (error) {
+        document.getElementById('emailsList').innerHTML = `<div class="error">Error: ${error.message}</div>`;
+      }
+    }
+
+   function renderEmails() {
+  const list = document.getElementById('emailsList');
+
+  if (currentEmails.length === 0) {
+    list.innerHTML = '<div class="empty-state"><p>No emails found</p></div>';
+    return;
+  }
+
+  const reversed = [...currentEmails].reverse();
+
+  list.innerHTML = reversed.map((email, reversedIndex) => {
+    const actualIndex = currentEmails.length - 1 - reversedIndex;
+    return `
+    <div class="email-item" data-email-index="${actualIndex}" onclick="viewEmail(${actualIndex})">
+      <div class="email-subject">${email.subject}</div>
+      <div class="email-from">From: ${email.from}</div>
+      <div class="email-date">${new Date(email.date).toLocaleString()}</div>
+    </div>
+  `;
+  }).join('');
+}
+
+
+    function viewEmail(index) {
+      const email = currentEmails[index];
+      const viewer = document.getElementById('emailViewer');
+
+      document.querySelectorAll('.email-item').forEach((el) => {
+        el.classList.toggle('active', parseInt(el.dataset.emailIndex) === index);
+      });
+
+      viewer.innerHTML = `
+        <div class="email-detail-header">
+          <div class="email-detail-subject">${email.subject}</div>
+          <div class="email-meta">
+            <div><strong>From:</strong> ${email.from}</div>
+            <div><strong>To:</strong> ${email.to}</div>
+            <div><strong>Date:</strong> ${new Date(email.date).toLocaleString()}</div>
+          </div>
+        </div>
+        <div class="email-body">${email.body}</div>
+      `;
+    }
+
+    function deleteAccount(index, event) {
+      event.stopPropagation();
+      accounts.splice(index, 1);
+      
+      if (selectedAccountIndex === index) {
+        selectedAccountIndex = null;
+        document.getElementById('contentTitle').textContent = 'Select an account to view emails';
+        document.getElementById('emailsList').innerHTML = '<div class="empty-state"><p>No emails to display</p></div>';
+        document.getElementById('emailViewer').innerHTML = '<div class="empty-state"><p>Select an email to read</p></div>';
+        document.getElementById('refreshBtn').disabled = true;
+      } else if (selectedAccountIndex > index) {
+        selectedAccountIndex--;
+      }
+      
+      renderAccounts();
+    }
+
+    async function refreshEmails() {
+      if (selectedAccountIndex === null) return;
+      
+      const refreshBtn = document.getElementById('refreshBtn');
+      const account = accounts[selectedAccountIndex];
+      
+      refreshBtn.disabled = true;
+      refreshBtn.classList.add('loading');
+      document.getElementById('emailsList').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+
+      try {
+        const response = await fetch(`${API_URL}/api/emails`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(account)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          currentEmails = data.emails;
+          document.getElementById('contentTitle').textContent = `${account.email} - ${currentEmails.length} emails`;
+          renderEmails();
+        } else {
+          throw new Error(data.error);
+        }
+      } catch (error) {
+        document.getElementById('emailsList').innerHTML = `<div class="error">Error: ${error.message}</div>`;
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.classList.remove('loading');
+      }
+    }
+
+    function showError(msg) {
+      document.getElementById('accountError').innerHTML = `<div class="error">${msg}</div>`;
+    }
+  </script>
+</body>
+</html>
