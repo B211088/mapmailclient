@@ -396,8 +396,33 @@ email2@gmx.com|password2
     </div>
   </div>
 
-  <script src="config.js"></script>
+  <script src="env.js"></script>
   <script>
+    // Load config from server
+    let API_URL = '/api'; // Default fallback for proxy
+    
+    async function loadConfig() {
+      try {
+        const response = await fetch('/config');
+        if (response.ok) {
+          const config = await response.json();
+          API_URL = config.apiUrl;
+          console.log('✓ API URL from server:', API_URL);
+        }
+      } catch (error) {
+        // Fallback to environment variable
+        if (window.BACKEND_URL) {
+          API_URL = window.BACKEND_URL;
+          console.log('✓ API URL from environment:', API_URL);
+        } else {
+          console.log('⚠ Using proxy path: /api');
+        }
+      }
+    }
+    
+    // Load config before any API calls
+    loadConfig();
+    
     let accounts = [];
     let currentEmails = [];
     let selectedAccountIndex = null;
@@ -456,7 +481,7 @@ email2@gmx.com|password2
       document.getElementById('refreshBtn').disabled = false;
 
       try {
-        const response = await fetch(`${API_URL}/api/emails`, {
+        const response = await fetch(`/api/emails`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(account)
@@ -548,7 +573,7 @@ email2@gmx.com|password2
       document.getElementById('emailsList').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
 
       try {
-        const response = await fetch(`${API_URL}/api/emails`, {
+        const response = await fetch(`/api/emails`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(account)
